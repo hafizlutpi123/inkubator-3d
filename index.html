@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,7 +7,7 @@
 </head>
 <body>
 <title>Smart egg incubator 3D</title>
-<meta name="claude:search" content="Model 3D interaktif inkubator telur pintar IoT dua ruang dengan pemindahan anak ayam automatik. Boleh dipusing, dilihat tembus atau dipecahkan, dengan demo trap door, pusingan telur dan candling.">
+<meta name="claude:search" content="Interactive 3D model of a two-chamber IoT smart egg incubator with automatic chick transfer. Rotate, x-ray or explode it, with trap door, egg turning and candling demos.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
 <style>
@@ -35,11 +35,11 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #msg{color:var(--acc);font-weight:600;min-height:1.3em;margin:0}
 </style>
 <div class="app">
- <header><h1>Inkubator Telur Pintar IoT</h1><p>Model 3D daripada gambar prototaip PSM. Seret untuk pusing, skrol atau cubit untuk zum. Ukuran adalah anggaran.</p></header>
- <div class="bar" id="views"><b>Paparan</b><button data-v="persp">Perspektif</button><button data-v="front">Depan</button><button data-v="back">Belakang</button><button data-v="side">Sisi</button><button data-v="top">Atas</button><button data-v="inner">Dalaman</button><button data-v="water">Sistem air</button><button data-v="chick">Ruang anak ayam</button><span class="sp"></span><b>Struktur</b><button data-m="solid">Luar</button><button data-m="xray">Tembus</button><button data-m="explode">Pecahan</button></div>
+ <header><h1>Development of an IoT-Based Smart Egg Incubator with Automatic Chick Transfer System Using Microcontroller</h1><p>3D model based on photos of the PSM prototype. Drag to rotate, scroll or pinch to zoom. Dimensions are estimates.</p></header>
+ <div class="bar" id="views"><b>View</b><button data-v="persp">Perspective</button><button data-v="front">Front</button><button data-v="back">Back</button><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="inner">Interior</button><button data-v="water">Water system</button><button data-v="chick">Chick chamber</button><span class="sp"></span><b>Structure</b><button data-m="solid">Exterior</button><button data-m="xray">X-ray</button><button data-m="explode">Exploded</button></div>
  <div id="stage"></div>
  <p id="msg" role="status"></p>
- <div class="bar"><b>Demo</b><button id="bDoor">Buka pintu</button><button id="bTrap">Buka trap door</button><button id="bTurn">Pusing telur</button><button id="bCandle">Candling</button><button id="bPump">Pam air</button><button id="bChick">Pindah anak ayam</button><span class="sp"></span><button id="bLab" aria-pressed="true">Label</button></div>
+ <div class="bar"><b>Demo</b><button id="bDoor">Open doors</button><button id="bTrap">Open trap door</button><button id="bTurn">Turn eggs</button><button id="bCandle">Candling</button><button id="bPump">Water pump</button><button id="bChick">Transfer chick</button><span class="sp"></span><button id="bLab" aria-pressed="true">Label</button></div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -206,11 +206,11 @@ add(chick,new THREE.ConeGeometry(.6,1.3,12),M(0xf08a1c),0,4.8,3.6).rotation.x=Ma
 chick.visible=false;
 
 /* ===== label ===== */
-const L=[['Pemanas kipas DC 12V 70W',heat,0,62,-17,'i'],['Skrin OLED 1.3"',front,-17,62,23.6,'o'],['Pintu pemerhatian',front,8,57,23.6,'o'],
-['Dulang telur automatik',trayG,6,37,3,'i'],['Servo MG995 (pusing telur)',trayG,.5,49,-10,'i'],['Lampu candling',cand,1.5,29.6,-2,'x'],
-['Bekas air dalaman',tubG,-11,54,-14.5,'i'],['Sensor DHT22 (inkubator)',d1,-21,45,-6,'i'],['Sensor HC-SR04 kiri',sens,-18,31,14,'i'],['Sensor HC-SR04 kanan',sens,18,31,14,'i'],
-['Trap door',floor,4,28.4,15,'i'],['Papan putih condong',low,10,19.5,-1.5,'i'],['Paip bekalan (masuk)',pipes,6,54.6,-24,'i'],['Paip limpahan (balik)',pipes,3,52.6,-25.5,'i'],['Papan longsor anak ayam',slideG,15,39,-8,'i'],['Tangki air luar + pam 5V',ext,14,52,-33,'o'],['Kotak simpang (ESP32, relay)',jb,-30,52,-4,'o'],['Kipas penyejuk 5V',jb,-31,43,-7,'o'],
-['Ruang anak ayam',low,9,17,21,'o'],['DHT22 (ruang anak ayam)',d2,-21,19,11,'i'],['Servo MG995 (trap door)',sv,-18,24,9,'i']];
+const L=[['DC 12V 70W fan heater',heat,0,62,-17,'i'],['1.3" OLED display',front,-17,62,23.6,'o'],['Observation door',front,8,57,23.6,'o'],
+['Automatic egg tray',trayG,6,37,3,'i'],['MG995 servo (egg turning)',trayG,.5,49,-10,'i'],['Candling lamp',cand,1.5,29.6,-2,'x'],
+['Internal water tank',tubG,-11,54,-14.5,'i'],['DHT22 sensor (incubator)',d1,-21,45,-6,'i'],['Left HC-SR04 sensor',sens,-18,31,14,'i'],['Right HC-SR04 sensor',sens,18,31,14,'i'],
+['Trap door',floor,4,28.4,15,'i'],['Inclined white board',low,10,19.5,-1.5,'i'],['Supply pipe (inlet)',pipes,6,54.6,-24,'i'],['Overflow pipe (return)',pipes,3,52.6,-25.5,'i'],['Chick slide board',slideG,15,39,-8,'i'],['External water tank + 5V pump',ext,14,52,-33,'o'],['Junction box (ESP32, relay)',jb,-30,52,-4,'o'],['5V cooling fan',jb,-31,43,-7,'o'],
+['Chick chamber',low,9,17,21,'o'],['DHT22 (chick chamber)',d2,-21,19,11,'i'],['MG995 servo (trap door)',sv,-18,24,9,'i']];
 const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');stage.append(svg);
 const mk=n=>svg.appendChild(document.createElementNS(svg.namespaceURI,n));
 const tags=L.map(([t,g,x,y,z,k])=>{const d=document.createElement('div');d.className='tag';d.textContent=t;stage.append(d);return{d,g,p:V(x,y,z),k,l:mk('line'),c:mk('circle')}});
@@ -218,12 +218,12 @@ let labels=true;
 function drawLabels(){const W=stage.clientWidth,H=stage.clientHeight,small=W<700,side=[[],[]];
  for(const t of tags){const w=t.g.localToWorld(t.p.clone());const dirBack=cam.position.z<0;
   let show=labels&&(mode!=='solid'||(t.k==='o'));
-  if(mode==='solid'&&t.d.textContent.startsWith('Tangki'))show=labels&&(dirBack||cam.position.x>40);
-  if(mode==='solid'&&/Kotak|Kipas penyejuk/.test(t.d.textContent))show=labels&&cam.position.x<30;
-  if(mode==='solid'&&/OLED|Pintu|Ruang/.test(t.d.textContent))show=labels&&cam.position.z>0;
-  if(view==='inner'&&mode!=='explode')show=labels&&/Paip|Pemanas|Dulang|pusing telur|Bekas|longsor|HC-SR04|inkubator\)/.test(t.d.textContent);
-  if(view==='water'&&mode!=='explode')show=labels&&/Paip|Bekas|Tangki|Pemanas/.test(t.d.textContent);
-  if(view==='chick'&&mode!=='explode')show=labels&&/Ruang anak|DHT22 \(ruang|Papan putih/.test(t.d.textContent);
+  if(mode==='solid'&&t.d.textContent.startsWith('External'))show=labels&&(dirBack||cam.position.x>40);
+  if(mode==='solid'&&/Junction|cooling fan/.test(t.d.textContent))show=labels&&cam.position.x<30;
+  if(mode==='solid'&&/OLED|Observation|Chick chamber/.test(t.d.textContent))show=labels&&cam.position.z>0;
+  if(view==='inner'&&mode!=='explode')show=labels&&/pipe|heater|egg tray|egg turning|Internal|slide|HC-SR04|incubator\)/.test(t.d.textContent);
+  if(view==='water'&&mode!=='explode')show=labels&&/pipe|water tank|heater/.test(t.d.textContent);
+  if(view==='chick'&&mode!=='explode')show=labels&&/Chick chamber|DHT22 \(chick|white board/.test(t.d.textContent);
   w.project(cam);t.x=(w.x+1)/2*W;t.y=(1-w.y)/2*H;t.show=show&&!small;
   t.d.style.display=t.l.style.display=t.c.style.display=t.show?'':'none';if(t.show)side[t.x<W/2?0:1].push(t)}
  side.forEach((a,s)=>{a.sort((p,q)=>p.y-q.y);let y=4;a.forEach(t=>{t.ly=Math.max(y,t.y-11);y=t.ly+27});let max=H-26;for(let i=a.length-1;i>=0;i--){a[i].ly=Math.min(a[i].ly,max);max=a[i].ly-27}
@@ -242,18 +242,18 @@ function setMode(m){mode=m;press('[data-m]',b=>b.dataset.m===m);
  setView(view)}
 const say=t=>$('#msg').textContent=t;
 const toggle=(id,k,a,b,msg)=>$(id).onclick=()=>{st[k]=!st[k];$(id).setAttribute('aria-pressed',st[k]);$(id).textContent=st[k]?b:a;say(st[k]?msg:'')};
-toggle('#bDoor','door','Buka pintu','Tutup pintu','Pintu inkubator dan ruang anak ayam dibuka.');
-toggle('#bTrap','trap','Buka trap door','Tutup trap door','Trap door dibuka 90° ke ruang anak ayam.');
+toggle('#bDoor','door','Open doors','Close doors','Incubator and chick chamber doors opened.');
+toggle('#bTrap','trap','Open trap door','Close trap door','Trap door opened 90° into the chick chamber.');
 let before;
-function candle(on){st.candle=on;const btn=$('#bCandle');btn.setAttribute('aria-pressed',on);btn.textContent=on?'Tamat candling':'Candling';
+function candle(on){st.candle=on;const btn=$('#bCandle');btn.setAttribute('aria-pressed',on);btn.textContent=on?'End candling':'Candling';
  for(const e of eggs){const m=e.material;m.emissive.setHex(on?0xffffff:0);m.emissiveMap=on?e.userData.tex:null;m.color.copy(on?new THREE.Color(0x000000):e.userData.color);m.needsUpdate=true}
  hemi.intensity=on?.35:1.7;sun.intensity=on?.25:1.8;fill.intensity=on?.1:.7;
- if(on){st.turn=0;before=[mode,view];mode='solid';view='inner';setMode('solid');say('Candling (ilustrasi): telur belakang minggu 1, tengah minggu 2, depan minggu 3. Pemanas dimatikan, dulang pada 90°.')}
+ if(on){st.turn=0;before=[mode,view];mode='solid';view='inner';setMode('solid');say('Candling (illustration): back eggs week 1, middle week 2, front week 3. Heater off, tray at 90°.')}
  else{if(before){view=before[1];setMode(before[0])}say('')}
  setView(view)}
 $('#bCandle').onclick=()=>candle(!st.candle);
-const seq=[90,160,90,20,90],pos=['tengah','condong kiri','tengah','condong kanan'];let ti=0;
-$('#bTurn').onclick=()=>{if(st.candle){say('Pusingan telur dijeda semasa candling.');return}ti=(ti+1)%4;st.turn=(seq[ti]-90)/70*.55;if(mode==='solid')setView('inner');say('Servo dulang: '+seq[ti]+'° ('+pos[ti]+')')};
+const seq=[90,160,90,20,90],pos=['centre','tilted left','centre','tilted right'];let ti=0;
+$('#bTurn').onclick=()=>{if(st.candle){say('Egg turning is paused during candling.');return}ti=(ti+1)%4;st.turn=(seq[ti]-90)/70*.55;if(mode==='solid')setView('inner');say('Tray servo: '+seq[ti]+'° ('+pos[ti]+')')};
 let fillT=99;
 $('#bPump').onclick=()=>{if(st.candle)candle(false);fillT=0;mode='xray';view='water';setMode('xray')};
 $('#bChick').onclick=()=>{st.chickT=0;if(mode==='solid')setMode('xray')};
@@ -267,10 +267,10 @@ function frameStep(dt){const k=1-Math.exp(-dt*7);
  ex=lerp(ex,mode==='explode'?1:0,k);for(const g of groups)g.position.copy(g.userData.ex).multiplyScalar(ex);
  let open=st.trap;chick.visible=false;
  if(st.chickT>=0){const t=st.chickT+=dt;chick.visible=true;chick.rotation.set(0,0,0);
-  if(t<2.5){const u=t/2.5,z=lerp(-13,10,u*u);chick.position.set(-14,29.1+(10-z)*.546,z);chick.rotation.x=.5;say('Anak ayam turun melalui papan longsor.')}
-  else if(t<4){const u=(t-2.5)/1.5;chick.position.set(lerp(-14,0,u),28.5+Math.abs(Math.sin(t*12))*.6,lerp(10,13.5,u));chick.rotation.y=1.3;say('Sensor HC-SR04 mengesahkan jarak 3 kali (2 hingga 16.5 cm).')}
-  else if(t<8.5){open=true;const f=Math.max(0,t-4.5);chick.position.set(0,Math.max(12.6,28.5-40*f*f),13.5);say('Trap door terbuka 90°. Notifikasi dihantar ke Blynk.')}
-  else if(t<10.5){chick.position.set(0,12.6,13.5);say('Trap door ditutup perlahan-lahan.')}
+  if(t<2.5){const u=t/2.5,z=lerp(-13,10,u*u);chick.position.set(-14,29.1+(10-z)*.546,z);chick.rotation.x=.5;say('Chick slides down the slide board.')}
+  else if(t<4){const u=(t-2.5)/1.5;chick.position.set(lerp(-14,0,u),28.5+Math.abs(Math.sin(t*12))*.6,lerp(10,13.5,u));chick.rotation.y=1.3;say('HC-SR04 sensors confirm the distance 3 times (2 to 16.5 cm).')}
+  else if(t<8.5){open=true;const f=Math.max(0,t-4.5);chick.position.set(0,Math.max(12.6,28.5-40*f*f),13.5);say('Trap door opens 90°. Notification sent to Blynk.')}
+  else if(t<10.5){chick.position.set(0,12.6,13.5);say('Trap door closes slowly.')}
   else{st.chickT=-1;say('')}}
  trapA=lerp(trapA,open?Math.PI/2:0,st.chickT>8.5?k*.4:k);trap.rotation.x=trapA;
  doorA=lerp(doorA,st.door?1.75:0,k);door.rotation.y=doorA;for(const[h,s]of cd)h.rotation.y=s*doorA;
@@ -281,7 +281,7 @@ function frameStep(dt){const k=1-Math.exp(-dt*7);
  fillT+=dt;const lv=Math.min(1,Math.max(0,(fillT-1.2)/5)),h=1.5+5.5*lv;inner.scale.y=h;inner.position.y=29+h/2;
  const top=17.2+29+h;jet.visible=fillT>1;jet.scale.y=Math.max(.1,53.6-top);jet.position.y=(53.6+top)/2;
  drops.forEach((d,n)=>d.a.forEach((m,i)=>{const u=(fillT*.22+i/d.a.length)%1;m.visible=n===0?fillT*.9>u:lv>=1;m.position.copy(d.c.getPointAt(u))}));
- if(fillT>.05&&fillT<12)say(lv<1?'Pam hidup: air dari tangki luar masuk ke bekas dalaman.':'Bekas dalaman penuh: lebihan air balik ke tangki luar melalui paip limpahan.')}
+ if(fillT>.05&&fillT<12)say(lv<1?'Pump on: water flows from the external tank into the internal tank.':'Internal tank full: excess water returns to the external tank through the overflow pipe.')}
 function render(){ctl.update();renderer.render(scene,cam);scene.updateMatrixWorld();drawLabels()}
 renderer.setAnimationLoop(()=>{frameStep(Math.min(clock.getDelta(),.05));render()});
 setMode('solid');
