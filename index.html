@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}</style>
+</head>
+<body>
+<title>Smart egg incubator 3D</title>
+<meta name="claude:search" content="Model 3D interaktif inkubator telur pintar IoT dua ruang dengan pemindahan anak ayam automatik. Boleh dipusing, dilihat tembus atau dipecahkan, dengan demo trap door, pusingan telur dan candling.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* layout: toolbar atas, pentas 3D penuh, kawalan bawah */
+:root{--bg:#e9edf0;--panel:#fff;--fg:#17222b;--mut:#566773;--line:#c5ced5;--acc:#8a5a00;--on:#f4c20d;--onfg:#1d1600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b232a;--panel:#252f38;--fg:#eef2f4;--mut:#a5b4be;--line:#40505c;--acc:#f4c20d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b232a;--panel:#252f38;--fg:#eef2f4;--mut:#a5b4be;--line:#40505c;--acc:#f4c20d;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px Inter,system-ui,sans-serif}
+.app{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:600 20px "Space Grotesk",system-ui,sans-serif;margin:0}
+p{margin:2px 0 0;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-right:2px}
+.sp{width:14px}
+button{font:500 13px Inter,system-ui,sans-serif;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:var(--onfg)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#stage{position:relative;flex:1;min-height:320px;overflow:hidden}
+#stage canvas{display:block;position:absolute;inset:0;touch-action:none}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#stage line{stroke:var(--mut);stroke-width:1}
+#stage circle{fill:var(--on);stroke:#1d1600}
+.tag{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 7px;font-size:12px;white-space:nowrap;pointer-events:none}
+#msg{color:var(--acc);font-weight:600;min-height:1.3em;margin:0}
+</style>
+<div class="app">
+ <header><h1>Inkubator Telur Pintar IoT</h1><p>Model 3D daripada gambar prototaip PSM. Seret untuk pusing, skrol atau cubit untuk zum. Ukuran adalah anggaran.</p></header>
+ <div class="bar" id="views"><b>Paparan</b><button data-v="persp">Perspektif</button><button data-v="front">Depan</button><button data-v="back">Belakang</button><button data-v="side">Sisi</button><button data-v="top">Atas</button><button data-v="inner">Dalaman</button><button data-v="water">Sistem air</button><button data-v="chick">Ruang anak ayam</button><span class="sp"></span><b>Struktur</b><button data-m="solid">Luar</button><button data-m="xray">Tembus</button><button data-m="explode">Pecahan</button></div>
+ <div id="stage"></div>
+ <p id="msg" role="status"></p>
+ <div class="bar"><b>Demo</b><button id="bDoor">Buka pintu</button><button id="bTrap">Buka trap door</button><button id="bTurn">Pusing telur</button><button id="bCandle">Candling</button><button id="bPump">Pam air</button><button id="bChick">Pindah anak ayam</button><span class="sp"></span><button id="bLab" aria-pressed="true">Label</button></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=s=>document.querySelector(s), stage=$('#stage'), V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;stage.append(renderer.domElement);
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(32,1,1,2000);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.minDistance=60;ctl.maxDistance=420;
+const hemi=new THREE.HemisphereLight(0xffffff,0x6b6258,1.7);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,1.8);sun.position.set(50,120,90);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-80,right:80,top:110,bottom:-40,far:350});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.5;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xdde8ff,.7);fill.position.set(-80,50,-70);scene.add(fill);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.ShadowMaterial({opacity:.18}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+const M=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.5,metalness:.05,...o});
+const black=M(0x141619,{roughness:.6}), wood=M(0x8a5532,{roughness:.7}), white=M(0xeeeeea), grey=M(0x9a9fa3), dark=M(0x303338),
+ steel=M(0xc9ced3,{metalness:.8,roughness:.3}), yellow=M(0xf2c300), blue=M(0x1565b5), shellA=M(0xb96f45), shellB=M(0xe6c49c),
+ clear=M(0xcfe6f2,{transparent:true,opacity:.2,roughness:.05,depthWrite:false}), tub=M(0xdfeef5,{transparent:true,opacity:.45,depthWrite:false}),
+ water=M(0x3b9be0,{transparent:true,opacity:.55}), red=M(0xc22f2f), green=M(0x1f7a45);
+const shellMats=[];
+function add(p,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=!mat.transparent;m.receiveShadow=true;p.add(m);return m}
+const box=(p,w,h,d,mat,x,y,z)=>add(p,new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+const cyl=(p,r,h,mat,x,y,z,ax)=>{const m=add(p,new THREE.CylinderGeometry(r,r,h,28),mat,x,y,z);if(ax==='x')m.rotation.z=Math.PI/2;if(ax==='z')m.rotation.x=Math.PI/2;return m};
+const groups=[];
+function G(ex=0,ey=0,ez=0,p=scene){const g=new THREE.Group();g.userData.ex=V(ex,ey,ez);p.add(g);groups.push(g);return g}
+const wallMat=()=>{const m=black.clone();shellMats.push(m);return m};
+function handle(p,x,y,z){box(p,1,7,.8,steel,x,y,z+1.4);for(const d of[-3.4,3.4]){box(p,1,1,1.6,steel,x,y+d,z+.6);box(p,2,2,.3,steel,x,y+d,z)}}
+function screws(p,mat,pts){pts.forEach(([x,y,z])=>cyl(p,.55,.4,mat,x,y,z,'z'))}
+
+/* ===== ruang inkubasi: x -22..22, y 26..72, z -22..22 ===== */
+const roof=G(0,24,0);box(roof,46,1,33.6,wallMat(),0,72.5,-6.2);
+screws(roof,steel,[]);for(const x of[-21,21])for(const z of[-21,8])cyl(roof,.6,.3,steel,x,73.1,z);
+const left=G(-22,0,0), right=G(22,0,0);
+for(const [g,x] of[[left,-22],[right,23]]){box(g,1,46,32,wallMat(),x-.5,49,-6);
+ const sh=new THREE.Shape([[10.02,26],[23,26],[23,33],[10.02,72]].map(([u,v])=>new THREE.Vector2(u,v)));
+ add(g,new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false}),wallMat(),x,0,0).rotation.y=-Math.PI/2;
+ const o=x<0?x-1.1:x+.1;for(const [y,z] of[[70,8.6],[50,8.6],[28,8.6],[28,-20],[49,-20],[70,-20],[28,21],[34,21],[53,14.5]])cyl(g,.55,.4,steel,o,y,z,'x')}
+const back=G(0,0,-24);box(back,46,46,1,wallMat(),0,49,-22.5);
+const frontG=G(0,0,26), fm=wallMat();
+const slope=new THREE.Group();slope.position.set(0,33,22.5);slope.rotation.x=-Math.atan(13/39);frontG.add(slope);
+const front=new THREE.Group();front.position.set(0,-32,-22.5);slope.add(front);
+box(front,46,7.6,1,fm,0,69.3,22.5);box(front,46,1.8,1,fm,0,33,22.5);box(front,11,35,1,fm,-17.5,48.5,22.5);box(front,9,35,1,fm,18.5,48.5,22.5);
+box(frontG,46,8,1,fm,0,29,22.5);
+screws(front,steel,[[-21,70,23.1],[21,70,23.1],[-21,52,23.1],[21,52,23.1],[-21,35,23.1],[21,35,23.1]]);
+screws(frontG,steel,[[-21,27,23.1],[0,27,23.1],[21,27,23.1]]);
+/* pintu depan: engsel kanan */
+const door=new THREE.Group();door.position.set(14,0,23.2);front.add(door);
+for(const [w,h,x,y] of[[26,2,-13,65],[26,2,-13,35],[2,32,-25,50],[2,32,-1,50]])box(door,w,h,.9,white,x,y,0);
+box(door,22,28,.4,clear.clone(),-13,50,0).material.opacity=.07;handle(door,-22,50,.6);
+for(const y of[44,61]){box(door,2.6,4,.4,steel,0,y,.6);cyl(door,.45,4,steel,0,y,.9)}
+/* OLED */
+const cv=document.createElement('canvas');cv.width=256;cv.height=160;const c=cv.getContext('2d');
+function oled(a,b){c.fillStyle='#02080d';c.fillRect(0,0,256,160);c.fillStyle='#6fe3ff';c.textAlign='center';c.font='600 22px monospace';c.fillText('INCUB',64,35);c.fillText('CHICK',192,35);c.fillRect(127,10,2,140);c.fillRect(8,48,240,2);c.font='600 30px monospace';c.fillText(a,64,92);c.fillText(b,192,92);c.font='22px monospace';c.fillText('66%',64,130);c.fillText('73%',192,130);tex.needsUpdate=true}
+const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;oled('37.6C','34.1C');
+box(front,8.4,6.4,.8,dark,-17,62,23.2);add(front,new THREE.PlaneGeometry(7,4.5),new THREE.MeshBasicMaterial({map:tex}),-17,62,23.65);
+/* lantai dengan bukaan trap door (z 9..19) */
+const floor=G(0,0,0);box(floor,44,1,31,black,0,28,-6.5);box(floor,44,1,3,black,0,28,20.5);
+for(const x of[-19.5,19.5])box(floor,5,1,10,black,x,28,14);
+const frame=G(0,0,0);for(const x of[-21,21]){for(const z of[-21,8])box(frame,2,44,2,wood,x,50,z);box(frame,2,9,2,wood,x,31,20.6);
+ box(frame,2,2,30,wood,x,71,-6);box(frame,2,38.5,2,wood,x,53,14.4).rotation.x=-Math.atan(12.2/36.5)}
+for(const z of[-21,8])box(frame,40,2,2,wood,0,71,z);
+const trap=new THREE.Group();trap.position.set(0,28,9);floor.add(trap);box(trap,33.6,.7,9.6,M(0x2a2e33,{roughness:.2}),0,0,5);cyl(trap,.45,34,steel,0,0,0,'x');
+/* HC-SR04 */
+function sonar(p,x,z,dir){const g=new THREE.Group();g.position.set(x,31,z);g.rotation.y=dir*Math.PI/2;p.add(g);box(g,6.6,3.2,.5,blue,0,0,0);for(const d of[-1.7,1.7]){cyl(g,1.25,1.4,steel,d,0,.9,'z');cyl(g,.85,.2,dark,d,0,1.65,'z')}}
+const sens=G(0,9,0);sonar(sens,-19,14,1);sonar(sens,19,14,-1);
+/* dulang telur + servo */
+const trayG=G(0,13,0);const pitch=new THREE.Group();pitch.position.set(0,38.6,-1.5);pitch.rotation.x=.5;trayG.add(pitch);
+const tray=new THREE.Group();pitch.add(tray);
+const shellC=M(0xd09468), eggs=[];
+const plate=new THREE.Shape([[-4.3,-12.8],[4.3,-12.8],[4.3,12.8],[-4.3,12.8]].map(([u,v])=>new THREE.Vector2(u,v)));
+for(let i=0;i<8;i++)for(const u of[-2.05,2.05]){const h=new THREE.Path();h.absarc(u,-11.2+i*3.2,1.5,0,Math.PI*2,true);plate.holes.push(h)}
+const plateGeo=new THREE.ExtrudeGeometry(plate,{depth:1,bevelEnabled:false,curveSegments:20});
+/* tekstur candling (ilustrasi): minggu 1, 2, 3 */
+function candleTex(week,seed){const k=document.createElement('canvas');k.width=k.height=256;const g=k.getContext('2d');let n=seed;const R=()=>(n=(n*16807)%2147483647)/2147483647;
+ const bg=g.createRadialGradient(128,140,10,128,128,135);bg.addColorStop(0,'#ffd27a');bg.addColorStop(.6,'#f08a24');bg.addColorStop(1,'#8c3304');g.fillStyle=bg;g.fillRect(0,0,256,256);
+ const ex=118,ey=132;g.lineCap='round';
+ function vein(x,y,an,len,w){if(len<7)return;const x2=x+Math.cos(an)*len,y2=y+Math.sin(an)*len;g.strokeStyle='rgba(120,20,8,.85)';g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+x2)/2+(R()-.5)*14,(y+y2)/2+(R()-.5)*14,x2,y2);g.stroke();
+  vein(x2,y2,an-.3-R()*.5,len*.68,w*.65);vein(x2,y2,an+.3+R()*.5,len*.68,w*.65)}
+ if(week<3)for(let i=0;i<(week===1?6:8);i++)vein(ex,ey,i*6.283/(week===1?6:8)+R()*.5,week===1?27:36,week===1?3.4:5);
+ g.fillStyle='#3a0d04';g.shadowColor='#3a0d04';g.shadowBlur=14;g.beginPath();
+ if(week===1)g.ellipse(ex,ey,12,10,.4,0,6.3);
+ else if(week===2){g.ellipse(ex,ey+8,44,33,.5,0,6.3);g.fill();g.beginPath();g.arc(ex+22,ey-18,21,0,6.3);g.fill();g.beginPath();g.fillStyle='#120300';g.arc(ex+27,ey-22,7,0,6.3)}
+ else{g.moveTo(20,92);g.bezierCurveTo(80,112,140,62,236,88);g.bezierCurveTo(262,190,190,262,128,252);g.bezierCurveTo(50,258,0,180,20,92)}
+ g.fill();g.shadowBlur=0;const t=new THREE.CanvasTexture(k);t.colorSpace=THREE.SRGBColorSpace;return t}
+/* UV rata menghadap penonton supaya embrio jelas */
+const eggGeo=new THREE.SphereGeometry(2.15,40,28);{const P=eggGeo.attributes.position,U=eggGeo.attributes.uv;for(let i=0;i<P.count;i++)U.setXY(i,P.getX(i)/4.3+.5,(-.84*P.getY(i)-.52*P.getZ(i))/4.3+.5)}
+const rows=[];
+for(const x of[-4.7,4.7]){const row=new THREE.Group();row.position.x=x;tray.add(row);rows.push(row);
+ add(row,plateGeo,yellow,0,.4,0).rotation.x=Math.PI/2;
+ for(const d of[-4.15,4.15])box(row,.35,1.5,25.6,yellow,d,-.1,0);
+ for(let i=0;i<8;i++)for(const u of[-2.05,2.05]){add(row,new THREE.TorusGeometry(1.55,.2,8,24),yellow,u,.4,-11.2+i*3.2).rotation.x=Math.PI/2;box(row,3,.2,.3,yellow,u,-.5,-11.2+i*3.2)}
+ [[-4.8,shellB,1],[3.2,shellA,2],[9.6,shellC,3]].forEach(([z,m,week])=>{const e=add(row,eggGeo,m.clone(),0,2,z);e.scale.set(1,1.3,1);e.rotation.x=1.3;e.userData={color:m.color.clone(),tex:candleTex(week,week*97+(x>0?31:7))};eggs.push(e)})}
+/* pendakap depan (kekal rata) */
+box(tray,16,3.6,1.2,yellow,0,-2.1,13.6);box(tray,14,.35,.3,yellow,0,-1.3,14.3);for(const x of[-4.7,4.7]){cyl(tray,.7,1.6,yellow,x,-.5,13,'z');cyl(tray,.45,.3,steel,x,-3,14.35,'z')}
+/* pendakap belakang + servo MG995 */
+box(tray,11.6,5.4,.8,yellow,0,2.9,-13.3);box(tray,7,1,.8,yellow,0,6,-13.3);for(const x of[-5.6,5.6])box(tray,1.8,2.6,1.8,yellow,x,1,-12.8);
+const servo=new THREE.Group();servo.position.set(.5,4.2,-11.8);servo.rotation.z=-.12;tray.add(servo);
+box(servo,2.6,5.6,2.3,black.clone(),0,0,0);box(servo,2.6,.5,3.4,dark,0,1.6,-.4);box(servo,2.6,.5,3.4,dark,0,-1.8,-.4);
+cyl(servo,.75,.7,steel,0,-1.4,1.4,'z');box(servo,1.6,1.2,.15,white,0,.3,1.2);
+for(const x of[-5.5,5.5]){box(trayG,1.2,15,1.2,yellow,x,35.8,-12.6);box(trayG,1.2,3,1.2,yellow,x,30,9)}
+/* papan longsor kiri & kanan */
+const slideG=G(0,6,0), board=M(0x2e333a,{roughness:.25,metalness:.15});
+for(const x of[-15.4,15.4]){const b=new THREE.Group();b.position.set(x,37,-5);b.rotation.x=.5;slideG.add(b);
+ box(b,12.6,.6,34.2,board,0,0,0);box(b,.35,.35,34.2,grey,x<0?6.2:-6.2,.4,0);box(b,12.6,.35,.5,grey,0,.4,16.9)}
+/* candling LED */
+const cand=G(0,6,0);cyl(cand,2.4,1,dark,0,29,-2);const led=add(cand,new THREE.CylinderGeometry(1.5,1.5,.5,24),M(0xfff2c4,{emissive:0x000000}),0,29.7,-2);
+const lamp=new THREE.PointLight(0xffb547,0,45,1.4);lamp.position.set(0,31,-2);cand.add(lamp);
+/* pemanas + kipas */
+const heat=G(0,0,-9);box(heat,9,9,4,dark,0,62,-19.8);cyl(heat,3.6,.5,grey,0,62,-17.6,'z');for(let i=-3;i<=3;i++)box(heat,.2,6.4,.2,dark,i,62,-17.1);
+for(let i=-3;i<=3;i++)box(heat,6.6,.3,.3,grey,0,62+i,-17.2);box(heat,6,5,2,dark,0,68.5,-20.5);
+/* bekas air dalaman */
+const tubG=G(0,9,-12);const tank=new THREE.Group();tank.position.y=17.2;tubG.add(tank);
+/* kayu penahan dari lantai */
+for(const x of[-12,12])box(tubG,2,16.2,2,wood,x,36.6,-18.2);box(tubG,29,1.2,8,wood,0,45.2,-18.2);box(tubG,22,1.4,1.4,wood,0,37,-18.2);
+const clearTub=M(0xeef6fa,{transparent:true,opacity:.38,roughness:.15,depthWrite:false});
+box(tank,26,.4,7,clearTub,0,28.8,-18.2);for(const z of[-21.7,-14.7])box(tank,26,9,.3,clearTub,0,33.2,z);for(const x of[-13,13])box(tank,.3,9,7,clearTub,x,33.2,-18.2);
+const inner=box(tank,25.4,1,6.6,water,0,32.5,-18.2);const rim=M(0xf4f8fa,{transparent:true,opacity:.8});
+for(const z of[-21.8,-14.5])box(tank,27.4,.6,.7,rim,0,37.8,z);for(const x of[-13.4,13.4])box(tank,.7,.6,8,rim,x,37.8,-18.15);
+/* DHT22 */
+function dht(p,x,y,z){box(p,1.4,5,3.2,white,x,y,z);for(let i=-2;i<=1;i++)box(p,.2,.35,2.4,dark,x+.7,y+i*.8+.6,z)}
+const d1=G(8,4,0);dht(d1,-21.2,45,-6);
+/* tangki luar + pam (belakang) */
+const ext=G(0,0,-40);box(ext,17,17,10,tub,10,48,-28.2);box(ext,16,8,9,water,10,43.8,-28.2);box(ext,18.4,2,11.4,M(0xeeeeea,{transparent:true,opacity:.18,depthWrite:false}),10,57.5,-28.2);
+box(ext,19,.6,.4,steel,10,47,-33.4);box(ext,3.2,4,2.6,dark,10,41.8,-28);
+const path=a=>new THREE.CatmullRomCurve3(a.map(q=>V(...q)),false,'catmullrom',.15);
+const supply=path([[10,43,-28],[10,49,-28],[8.5,53.5,-27],[6,54.6,-25.5],[6,54.6,-23],[6,54.6,-19.6],[6,53.6,-18.8]]);
+const spill=path([[2,53,-19.5],[2,53,-23],[3,52.6,-25.5],[4,51.5,-27],[4,49.5,-27]]);
+const pipes=G(0,7,-30);for(const[c,col]of[[supply,0x8fd0ff],[spill,0xffa63d]])add(pipes,new THREE.TubeGeometry(c,90,.65,12),M(col,{transparent:true,opacity:.75,depthWrite:false}));
+const dropM=M(0x0a6fd6,{emissive:0x0a4f99});
+const drops=[supply,spill].map(c=>({c,a:Array.from({length:9},()=>add(pipes,new THREE.SphereGeometry(.45,10,8),dropM))}));
+const jet=add(pipes,new THREE.CylinderGeometry(.3,.45,1,10),water,6,52,-18.8);
+/* kotak simpang (kiri) */
+const jb=G(-38,0,0);box(jb,6,22,17,grey,-26,45,-7).material=M(0x8d9296,{transparent:true,opacity:1});const jshell=jb.children[0];
+const lid=new THREE.Group();jb.add(lid);box(lid,1,22.6,17.6,grey,-29.4,45,-7);cyl(lid,4,.6,dark,-30.1,43,-7,'x');
+const blades=new THREE.Group();blades.position.set(-30.6,43,-7);lid.add(blades);for(let i=0;i<7;i++){const h=new THREE.Group();h.rotation.x=i*Math.PI*2/7;blades.add(h);box(h,.2,2.6,1.1,black,0,2,0).rotation.y=.5}cyl(blades,1.2,.6,black,0,0,0,'x');
+for(const y of[35.5,54.5])for(const z of[-14,0])cyl(lid,.8,.4,white,-30.1,y,z,'x');
+const pcb=new THREE.Group();jb.add(pcb);box(pcb,.4,19,14,green,-24,45,-7);
+box(pcb,1.4,7,11,blue,-25,51,-7);for(let i=0;i<4;i++)box(pcb,1.6,4,2,M(0x2f7fe0),-26,51,-11+i*2.7);
+for(const z of[-11,-5.5]){box(pcb,1,7,4,blue,-24.7,41,z);box(pcb,.8,2.4,2.8,red,-25.5,42,z)}
+box(pcb,1,8,3.4,dark,-24.8,43,-.8);box(pcb,.8,3,2.4,steel,-25.5,45,-.8);box(pcb,1.6,2,9,white,-25,36,-7);
+/* ===== ruang anak ayam: y 11..26 ===== */
+const low=G(0,-20,0);
+for(const x of[-21,21]){for(const z of[-20,3,20])box(low,2.6,27,2.6,wood,x,13.5,z);
+ box(low,2,2,17,wood,x,11,11.5);box(low,2,2,40,wood,x,25.5,0);box(low,1.8,18.4,1.8,wood,x,19,-3.5).rotation.x=-Math.PI/4}
+for(const z of[3,20])for(const y of[11,25.5])box(low,40,2,2,wood,0,y,z);box(low,40,2,2,wood,0,25.5,-20);
+box(low,41,.8,19,black,0,12.2,11.5);
+for(const x of[-22.4,22.4])box(low,.4,13,18,clear,x,18.5,11.5);box(low,41.6,18.4,.6,M(0xf4f4ef,{roughness:.55}),0,19.85,-2.65).rotation.x=-Math.PI/4;
+/* panel lutsinar segi tiga kiri & kanan */
+{const tri=new THREE.Shape([[2.5,12.5],[2.5,25.5],[-10.5,25.5]].map(([u,v])=>new THREE.Vector2(u,v)));
+ for(const x of[-22.2,22.6]){add(low,new THREE.ExtrudeGeometry(tri,{depth:.4,bevelEnabled:false}),clear,x,0,0).rotation.y=-Math.PI/2;
+  for(const [y,z] of[[14.8,1.6],[24.5,1.6],[24.5,-8.2]])cyl(low,.45,.3,steel,x<0?x-.5:x+.1,y,z,'x')}}
+const cdoors=G(0,0,18,low), cd=[];
+for(const s of[-1,1]){const h=new THREE.Group();h.position.set(s*21.8,0,21.8);cdoors.add(h);cd.push([h,s]);
+ box(h,21.4,13.6,.4,clear,-s*10.9,18.5,0);for(const y of[12,25])box(h,21.4,.3,.5,steel,-s*10.9,y,0);for(const x of[.3,21.5])box(h,.3,13.3,.5,steel,-s*x,18.5,0);
+ handle(h,-s*19,18.5,.3);for(const y of[15,22]){box(h,1.8,3,.4,steel,-s*.8,y,.4);cyl(h,.4,3,steel,0,y,.6)}}
+const d2=G(8,0,0,low);dht(d2,-21.3,19,11);
+const sv=G(0,-7,0,low);box(sv,5,4,3,dark,-18.5,24,9);cyl(sv,.8,2,white,-16,26,9,'x');
+/* anak ayam */
+const chick=new THREE.Group(), cm=M(0xffd83d,{roughness:.9});scene.add(chick);
+add(chick,new THREE.SphereGeometry(2.4,24,18),cm,0,2.4,0).scale.set(1,.9,1.15);add(chick,new THREE.SphereGeometry(1.6,24,18),cm,0,5,1.6);
+add(chick,new THREE.ConeGeometry(.6,1.3,12),M(0xf08a1c),0,4.8,3.6).rotation.x=Math.PI/2;for(const x of[-.7,.7])add(chick,new THREE.SphereGeometry(.28,10,8),black,x,5.5,2.9);
+chick.visible=false;
+
+/* ===== label ===== */
+const L=[['Pemanas kipas DC 12V 70W',heat,0,62,-17,'i'],['Skrin OLED 1.3"',front,-17,62,23.6,'o'],['Pintu pemerhatian',front,8,57,23.6,'o'],
+['Dulang telur automatik',trayG,6,37,3,'i'],['Servo MG995 (pusing telur)',trayG,.5,49,-10,'i'],['Lampu candling',cand,1.5,29.6,-2,'x'],
+['Bekas air dalaman',tubG,-11,54,-14.5,'i'],['Sensor DHT22 (inkubator)',d1,-21,45,-6,'i'],['Sensor HC-SR04 kiri',sens,-18,31,14,'i'],['Sensor HC-SR04 kanan',sens,18,31,14,'i'],
+['Trap door',floor,4,28.4,15,'i'],['Papan putih condong',low,10,19.5,-1.5,'i'],['Paip bekalan (masuk)',pipes,6,54.6,-24,'i'],['Paip limpahan (balik)',pipes,3,52.6,-25.5,'i'],['Papan longsor anak ayam',slideG,15,39,-8,'i'],['Tangki air luar + pam 5V',ext,14,52,-33,'o'],['Kotak simpang (ESP32, relay)',jb,-30,52,-4,'o'],['Kipas penyejuk 5V',jb,-31,43,-7,'o'],
+['Ruang anak ayam',low,9,17,21,'o'],['DHT22 (ruang anak ayam)',d2,-21,19,11,'i'],['Servo MG995 (trap door)',sv,-18,24,9,'i']];
+const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');stage.append(svg);
+const mk=n=>svg.appendChild(document.createElementNS(svg.namespaceURI,n));
+const tags=L.map(([t,g,x,y,z,k])=>{const d=document.createElement('div');d.className='tag';d.textContent=t;stage.append(d);return{d,g,p:V(x,y,z),k,l:mk('line'),c:mk('circle')}});
+let labels=true;
+function drawLabels(){const W=stage.clientWidth,H=stage.clientHeight,small=W<700,side=[[],[]];
+ for(const t of tags){const w=t.g.localToWorld(t.p.clone());const dirBack=cam.position.z<0;
+  let show=labels&&(mode!=='solid'||(t.k==='o'));
+  if(mode==='solid'&&t.d.textContent.startsWith('Tangki'))show=labels&&(dirBack||cam.position.x>40);
+  if(mode==='solid'&&/Kotak|Kipas penyejuk/.test(t.d.textContent))show=labels&&cam.position.x<30;
+  if(mode==='solid'&&/OLED|Pintu|Ruang/.test(t.d.textContent))show=labels&&cam.position.z>0;
+  if(view==='inner'&&mode!=='explode')show=labels&&/Paip|Pemanas|Dulang|pusing telur|Bekas|longsor|HC-SR04|inkubator\)/.test(t.d.textContent);
+  if(view==='water'&&mode!=='explode')show=labels&&/Paip|Bekas|Tangki|Pemanas/.test(t.d.textContent);
+  if(view==='chick'&&mode!=='explode')show=labels&&/Ruang anak|DHT22 \(ruang|Papan putih/.test(t.d.textContent);
+  w.project(cam);t.x=(w.x+1)/2*W;t.y=(1-w.y)/2*H;t.show=show&&!small;
+  t.d.style.display=t.l.style.display=t.c.style.display=t.show?'':'none';if(t.show)side[t.x<W/2?0:1].push(t)}
+ side.forEach((a,s)=>{a.sort((p,q)=>p.y-q.y);let y=4;a.forEach(t=>{t.ly=Math.max(y,t.y-11);y=t.ly+27});let max=H-26;for(let i=a.length-1;i>=0;i--){a[i].ly=Math.min(a[i].ly,max);max=a[i].ly-27}
+  a.forEach(t=>{const w=t.d.offsetWidth,lx=s?W-w-2:2;t.d.style.left=lx+'px';t.d.style.top=t.ly+'px';t.l.setAttribute('x1',s?lx:lx+w);t.l.setAttribute('y1',t.ly+11);t.l.setAttribute('x2',t.x);t.l.setAttribute('y2',t.y);t.c.setAttribute('cx',t.x);t.c.setAttribute('cy',t.y);t.c.setAttribute('r',3.5)})})}
+
+/* ===== keadaan & animasi ===== */
+let mode='solid',ex=0,view='persp';var st={door:false,trap:false,candle:false,turn:0,chickT:-1};
+const views={persp:[-.55,.32,1],front:[0,.46,1],back:[.5,.3,-1],side:[1,.12,.12],top:[0,1,.02],inner:[0,.36,1],water:[1,.42,-.42],chick:[-.22,.2,1]};
+const inLight=new THREE.PointLight(0xffffff,0,90,1);inLight.position.set(0,58,12);scene.add(inLight);
+function fit(){const a=stage.clientWidth/stage.clientHeight;const r=mode==='explode'?80:47;const vf=cam.fov*Math.PI/360;return r/Math.sin(Math.min(vf,Math.atan(Math.tan(vf)*a)))*(stage.clientWidth>700&&a>1.2?1.02:.98)}
+function setView(v){view=v;const inn=v==='inner'&&mode!=='explode';frontG.visible=!inn;const wat=v==='water'&&mode!=='explode';if(wat)frontG.visible=false;for(const o of[left,right,roof,frame,floor,sens,trayG,slideG,cand,d1,jb,low,ground])o.visible=!wat;inLight.intensity=st.candle?3:inn?30:24;ctl.target.set(0,inn?42:mode==='explode'?41:38,inn?-5:0);cam.position.copy(V(...views[v]).normalize().multiplyScalar(inn?Math.max(90,fit()*.55):fit()).add(ctl.target));if(wat){ctl.target.set(0,48,-22);cam.position.copy(V(...views.water).normalize().multiplyScalar(Math.max(75,fit()*.56)).add(ctl.target))}if(v==='chick'&&mode!=='explode'){ctl.target.set(0,20,4);cam.position.copy(V(...views.chick).normalize().multiplyScalar(Math.max(85,fit()*.62)).add(ctl.target))}ctl.update();press('[data-v]',b=>b.dataset.v===v)}
+function press(sel,f){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',f(b)))}
+function setMode(m){mode=m;press('[data-m]',b=>b.dataset.m===m);
+ for(const mat of shellMats){const x=m==='xray';mat.transparent=x;mat.opacity=x?.13:1;mat.depthWrite=!x;mat.needsUpdate=true}
+ frontG.traverse(o=>{if(o.isMesh)o.castShadow=m!=='xray'});jshell.material.opacity=m==='solid'?1:.2;jshell.material.depthWrite=m==='solid';lid.visible=m!=='xray';
+ setView(view)}
+const say=t=>$('#msg').textContent=t;
+const toggle=(id,k,a,b,msg)=>$(id).onclick=()=>{st[k]=!st[k];$(id).setAttribute('aria-pressed',st[k]);$(id).textContent=st[k]?b:a;say(st[k]?msg:'')};
+toggle('#bDoor','door','Buka pintu','Tutup pintu','Pintu inkubator dan ruang anak ayam dibuka.');
+toggle('#bTrap','trap','Buka trap door','Tutup trap door','Trap door dibuka 90° ke ruang anak ayam.');
+let before;
+function candle(on){st.candle=on;const btn=$('#bCandle');btn.setAttribute('aria-pressed',on);btn.textContent=on?'Tamat candling':'Candling';
+ for(const e of eggs){const m=e.material;m.emissive.setHex(on?0xffffff:0);m.emissiveMap=on?e.userData.tex:null;m.color.copy(on?new THREE.Color(0x000000):e.userData.color);m.needsUpdate=true}
+ hemi.intensity=on?.35:1.7;sun.intensity=on?.25:1.8;fill.intensity=on?.1:.7;
+ if(on){st.turn=0;before=[mode,view];mode='solid';view='inner';setMode('solid');say('Candling (ilustrasi): telur belakang minggu 1, tengah minggu 2, depan minggu 3. Pemanas dimatikan, dulang pada 90°.')}
+ else{if(before){view=before[1];setMode(before[0])}say('')}
+ setView(view)}
+$('#bCandle').onclick=()=>candle(!st.candle);
+const seq=[90,160,90,20,90],pos=['tengah','condong kiri','tengah','condong kanan'];let ti=0;
+$('#bTurn').onclick=()=>{if(st.candle){say('Pusingan telur dijeda semasa candling.');return}ti=(ti+1)%4;st.turn=(seq[ti]-90)/70*.55;if(mode==='solid')setView('inner');say('Servo dulang: '+seq[ti]+'° ('+pos[ti]+')')};
+let fillT=99;
+$('#bPump').onclick=()=>{if(st.candle)candle(false);fillT=0;mode='xray';view='water';setMode('xray')};
+$('#bChick').onclick=()=>{st.chickT=0;if(mode==='solid')setMode('xray')};
+$('#bLab').onclick=()=>{labels=!labels;$('#bLab').setAttribute('aria-pressed',labels)};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();setView(view)}).observe(stage);
+const clock=new THREE.Clock(), lerp=THREE.MathUtils.lerp;
+let trapA=0,doorA=0;
+function frameStep(dt){const k=1-Math.exp(-dt*7);
+ ex=lerp(ex,mode==='explode'?1:0,k);for(const g of groups)g.position.copy(g.userData.ex).multiplyScalar(ex);
+ let open=st.trap;chick.visible=false;
+ if(st.chickT>=0){const t=st.chickT+=dt;chick.visible=true;chick.rotation.set(0,0,0);
+  if(t<2.5){const u=t/2.5,z=lerp(-13,10,u*u);chick.position.set(-14,29.1+(10-z)*.546,z);chick.rotation.x=.5;say('Anak ayam turun melalui papan longsor.')}
+  else if(t<4){const u=(t-2.5)/1.5;chick.position.set(lerp(-14,0,u),28.5+Math.abs(Math.sin(t*12))*.6,lerp(10,13.5,u));chick.rotation.y=1.3;say('Sensor HC-SR04 mengesahkan jarak 3 kali (2 hingga 16.5 cm).')}
+  else if(t<8.5){open=true;const f=Math.max(0,t-4.5);chick.position.set(0,Math.max(12.6,28.5-40*f*f),13.5);say('Trap door terbuka 90°. Notifikasi dihantar ke Blynk.')}
+  else if(t<10.5){chick.position.set(0,12.6,13.5);say('Trap door ditutup perlahan-lahan.')}
+  else{st.chickT=-1;say('')}}
+ trapA=lerp(trapA,open?Math.PI/2:0,st.chickT>8.5?k*.4:k);trap.rotation.x=trapA;
+ doorA=lerp(doorA,st.door?1.75:0,k);door.rotation.y=doorA;for(const[h,s]of cd)h.rotation.y=s*doorA;
+ for(const r of rows)r.rotation.z=lerp(r.rotation.z,st.turn,k*.6);
+ led.material.emissive.setHex(st.candle?0xffc44d:0);lamp.intensity=st.candle?60:0;
+ blades.rotation.x+=dt*14;
+ /* kitaran air: pam -> bekas dalaman -> limpahan -> tangki luar */
+ fillT+=dt;const lv=Math.min(1,Math.max(0,(fillT-1.2)/5)),h=1.5+5.5*lv;inner.scale.y=h;inner.position.y=29+h/2;
+ const top=17.2+29+h;jet.visible=fillT>1;jet.scale.y=Math.max(.1,53.6-top);jet.position.y=(53.6+top)/2;
+ drops.forEach((d,n)=>d.a.forEach((m,i)=>{const u=(fillT*.22+i/d.a.length)%1;m.visible=n===0?fillT*.9>u:lv>=1;m.position.copy(d.c.getPointAt(u))}));
+ if(fillT>.05&&fillT<12)say(lv<1?'Pam hidup: air dari tangki luar masuk ke bekas dalaman.':'Bekas dalaman penuh: lebihan air balik ke tangki luar melalui paip limpahan.')}
+function render(){ctl.update();renderer.render(scene,cam);scene.updateMatrixWorld();drawLabels()}
+renderer.setAnimationLoop(()=>{frameStep(Math.min(clock.getDelta(),.05));render()});
+setMode('solid');
+window.api={pump(t){fillT=t;for(let i=0;i<80;i++)frameStep(0);render()},candle,turn(v){st.turn=v},setMode,setView,settle(){for(let i=0;i<80;i++)frameStep(.05);render()},scene,THREE,hideGround(){ground.visible=false;chick.removeFromParent()}};
+</script>
+
+</body>
+</html>
